@@ -569,11 +569,21 @@ sleep 1
 
 # --- Configuration Settings ---
 nordvpn set analytics disabled || true
-nordvpn set protocol "${VPN_PROTOCOL_ID}" || true
 log "Logging in with token..."
 nordvpn login --token "$TOKEN" 2>&1 | grep -v -E "Welcome|By default|To limit" || true
 nordvpn set killswitch "${KILLSWITCH}" || true
-nordvpn set pq "${POST_QUANTUM}" || true
+
+# Post-quantum only works with NordLynx and blocks switching to other protocols (NordVPN 6.2+, on by default)
+if [ "${VPN_PROTOCOL_ID}" = "nordlynx" ]; then
+  nordvpn set protocol "${VPN_PROTOCOL_ID}" || true
+  nordvpn set pq "${POST_QUANTUM}" || true
+else
+  if [ "${POST_QUANTUM,,}" = "on" ]; then
+    log "Note: Post-quantum encryption only works with NordLynx. Disabling it for '${VPN_TECHNOLOGY}'."
+  fi
+  nordvpn set pq off || true
+  nordvpn set protocol "${VPN_PROTOCOL_ID}" || true
+fi
 nordvpn set lan-discovery "${LAN_DISCOVERY}" || true
 
 # --- Feature Settings ---
